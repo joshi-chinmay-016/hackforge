@@ -2,9 +2,9 @@
 
 **HackForge** is an end-to-end multi-agent AI engineering studio built with **LangGraph**, **FastAPI**, **Google Gemini**, **Tavily / DuckDuckGo Search**, **SQLite**, and **Streamlit**.
 
-Given a raw hackathon problem statement (or open theme), sprint duration (`12h`–`72h`), and your team's real technical skills, four specialized AI agents collaborate through a cyclic validation pipeline to deconstruct the problem, scan GitHub/Devpost for prior-art clones, automatically pivot away from saturated ideas, architect a ruthless time-boxed MVP, and generate a timed 3-minute demo script with judge Q&A preparation.
+Given a raw hackathon problem statement (or open theme), sprint duration (`12h`–`72h`), and your team's real technical skills, four specialized AI agents collaborate through a cyclic validation pipeline to deconstruct the problem, scan GitHub/Devpost for prior-art clones, automatically pivot away from saturated ideas, architect a ruthless time-boxed MVP, and generate a timed 3-4 minutes demo script with judge Q&A preparation.
 
----
+
 
 ## Why HackForge Exists
 
