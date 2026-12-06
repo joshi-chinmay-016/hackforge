@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import json
 import os
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 import streamlit as st
+import uvicorn
 
 from components import (
     render_blueprint_hero,
@@ -21,7 +28,82 @@ from components import (
 from presets import TRACK_PRESETS
 from styles import HACKFORGE_CSS
 
+def _sync_streamlit_secrets_to_env() -> None:
+    """Forward Streamlit Cloud secrets into os.environ before loading backend config."""
+    secret_keys = (
+        "GOOGLE_API_KEY",
+        "TAVILY_API_KEY",
+        "DATABASE_URL",
+        "CHECKPOINT_DB_PATH",
+        "GEMINI_FLASH_MODEL",
+        "GEMINI_PRO_MODEL",
+        "HACKFORGE_API_URL",
+    )
+    try:
+        for key in secret_keys:
+            if key in st.secrets and st.secrets[key]:
+                os.environ.setdefault(key, str(st.secrets[key]))
+    except Exception:
+        pass
+
+
+_sync_streamlit_secrets_to_env()
 API_URL = os.getenv("HACKFORGE_API_URL", "http://127.0.0.1:8000").rstrip("/")
+
+
+@st.cache_resource(show_spinner="Starting embedded HackForge AI engine...")
+def _ensure_embedded_backend(api_url: str) -> bool:
+    """Start FastAPI + LangGraph in a background daemon thread for single-app deployments."""
+    parsed = urlparse(api_url)
+    host = parsed.hostname or "127.0.0.1"
+    port = parsed.port or 8000
+
+    # Reuse external or already-running backend if reachable
+    try:
+        r = httpx.get(f"{api_url}/health", timeout=1.0)
+        if r.status_code == 200:
+            return True
+    except Exception:
+        pass
+
+    if host not in {"127.0.0.1", "localhost", "0.0.0.0"}:
+        return False
+
+    root_dir = Path(__file__).resolve().parents[1]
+    backend_dir = root_dir / "backend"
+    if str(backend_dir) not in sys.path:
+        sys.path.insert(0, str(backend_dir))
+
+    # Ensure SQLite paths resolve to a writable directory (important on Streamlit Cloud)
+    data_dir = root_dir if os.access(root_dir, os.W_OK) else Path(tempfile.gettempdir())
+    db_file = (data_dir / "hackforge.db").as_posix()
+    ckpt_file = (data_dir / "hackforge_checkpoints.db").as_posix()
+    os.environ.setdefault("DATABASE_URL", f"sqlite+aiosqlite:///{db_file}")
+    os.environ.setdefault("CHECKPOINT_DB_PATH", ckpt_file)
+
+    from app.main import app as fastapi_app
+
+    config = uvicorn.Config(
+        fastapi_app,
+        host="127.0.0.1",
+        port=port,
+        log_level="warning",
+        access_log=False,
+    )
+    server = uvicorn.Server(config)
+    server.install_signal_handlers = lambda: None  # Safe inside non-main thread
+
+    thread = threading.Thread(target=server.run, daemon=True, name="hackforge-uvicorn")
+    thread.start()
+
+    for _ in range(50):
+        try:
+            r = httpx.get(f"{api_url}/health", timeout=0.5)
+            if r.status_code == 200:
+                return True
+        except Exception:
+            time.sleep(0.2)
+    return False
 
 st.set_page_config(
     page_title="HackForge · Multi-Agent MVP Studio",
@@ -225,6 +307,7 @@ def _stream_validation_run(payload: dict[str, Any], monitor_placeholder: Any) ->
 # Main Application Render
 # ---------------------------------------------------------------------------
 _init_session_state()
+_ensure_embedded_backend(API_URL)
 health = api_get_health()
 render_topbar(health)
 

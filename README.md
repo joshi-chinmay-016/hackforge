@@ -42,6 +42,23 @@ Open **http://localhost:8501** in your browser.
 
 ---
 
+## Deploy on Streamlit Community Cloud (Single-App Mode)
+
+HackForge automatically starts its embedded FastAPI + LangGraph engine in a background thread when launched directly via Streamlit, and reads keys from `st.secrets`:
+
+1. Push the repository to GitHub (root `requirements.txt` points to `backend/requirements.txt`).
+2. Create a new app on [share.streamlit.io](https://share.streamlit.io):
+   - **Main file path:** `frontend/streamlit_app.py`
+   - **Python version:** `3.12`
+3. In **App Settings → Secrets**, add:
+   ```toml
+   GOOGLE_API_KEY = "your-gemini-api-key"
+   TAVILY_API_KEY = "your-tavily-api-key"  # optional; DuckDuckGo fallback active
+   ```
+4. Click **Deploy**. *(Note: SQLite persistence on Streamlit Cloud free tier resets if the app container restarts after inactivity.)*
+
+---
+
 ## Running Tests
 ```powershell
 .\.venv\Scripts\pytest.exe backend\tests -v
