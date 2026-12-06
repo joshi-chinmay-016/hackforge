@@ -125,7 +125,7 @@ hackforge/
 └── .env.example
 ```
 
----
+
 
 ## API Reference
 
@@ -140,7 +140,7 @@ Base URL: `http://127.0.0.1:8000`
 | `GET` | `/api/v1/sessions/{session_id}` | Fetch complete session JSON including all 4 blueprints and execution logs |
 | `POST` | `/api/v1/sessions/{session_id}/rerun-node` | Regenerate `mvp_architect` (and sync `pitch_coach`) or `pitch_coach` with an `override_instruction` |
 | `GET` | `/api/v1/sessions/{session_id}/export/markdown` | Download full War Room Blueprint as `.md` |
-| `DELETE` | `/api/v1/sessions/{session_id}` | Delete a persisted session |
+| `DELETE ` | `/api/v1/sessions/{session_id}` | Delete a persisted session |
 
 ---
 
