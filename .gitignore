@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment & Local DB
+.env
+*.db
+*.db-shm
+*.db-wal
+htivs.db*
+hackforge.db*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.pytest_cache/
+
+
+.antigravity/
+.kilo/
+.kilocode/

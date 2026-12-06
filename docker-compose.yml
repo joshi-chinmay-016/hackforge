@@ -1,0 +1,33 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - hackforge_data:/app/data
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:////app/data/hackforge.db
+      - CHECKPOINT_DB_PATH=/app/data/hackforge_checkpoints.db
+
+  frontend:
+    image: python:3.12-slim
+    working_dir: /app
+    command: >
+      sh -c "pip install --no-cache-dir streamlit httpx &&
+             streamlit run frontend/streamlit_app.py --server.port 8501 --server.address 0.0.0.0"
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./frontend:/app/frontend
+      - ./.streamlit:/app/.streamlit
+    environment:
+      - HACKFORGE_API_URL=http://backend:8000
+    depends_on:
+      - backend
+
+volumes:
+  hackforge_data:
